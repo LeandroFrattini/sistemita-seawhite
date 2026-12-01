@@ -16,3 +16,7 @@ helper/build/
 helper/dist/
 helper/paquete/
 helper/*.spec
+
+# respaldos de la base (tienen datos personales y firmas: nunca al repositorio)
+respaldo*.zip
+respaldo*.db
