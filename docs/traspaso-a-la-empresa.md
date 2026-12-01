@@ -33,7 +33,7 @@ Desde la carpeta del proyecto, con el entorno virtual activado (`.venv\Scripts\a
 
 1. **Respaldo** de la base actual, en un archivo, antes de hacer nada (conviene guardarlo en un lugar de la empresa; tiene datos personales y firmas):
    `python scripts/copiar_base.py respaldar "URL_BASE_ACTUAL" respaldo-AAAA-MM-DD.zip`
-   (Atajo: doble clic en `scriptsespaldar_base.bat`: pide la URL, guarda `C:\Respaldosespaldo-FECHA.zip` y no toca la base. Los respaldos van **fuera** de la carpeta del proyecto y nunca al repositorio.)
+   (Atajo: doble clic en `scripts\respaldar_base.bat`: pide la URL, guarda `C:\Respaldos\respaldo-FECHA.zip` y no toca la base. Los respaldos van **fuera** de la carpeta del proyecto y nunca al repositorio.)
 2. **Ensayo** (se puede repetir las veces que haga falta, sin afectar a nadie): copiar a la base nueva y mirar la verificación.
    `python scripts/copiar_base.py copiar "URL_BASE_ACTUAL" "URL_BASE_NUEVA" --reemplazar`
    Al terminar compara tabla por tabla y fila por fila, y tiene que decir **«TODO IGUAL»**. Si algo dice DIFERENTE, no se sigue.
