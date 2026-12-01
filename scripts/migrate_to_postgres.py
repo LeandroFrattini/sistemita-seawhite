@@ -1,4 +1,7 @@
-"""Copia todos los datos de la base SQLite local a la base Postgres de Render.
+"""ATENCION: este es el script de la primera migracion y solo conoce 13 tablas de aquel momento. Para mudar o respaldar la base de hoy (con TODAS
+las tablas) usar scripts/copiar_base.py.
+
+Copia todos los datos de la base SQLite local a la base Postgres de Render.
 
 Se corre UNA vez, despues de crear el web service + la base en Render
 (render.yaml), para no arrancar con la base vacia / con los datos de
