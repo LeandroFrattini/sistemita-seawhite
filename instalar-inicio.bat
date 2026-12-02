@@ -19,7 +19,8 @@ if errorlevel 1 (
 
 echo [1/4] Preparando el entorno...
 if not exist .venv (
-  py -3 -m venv .venv
+  py -3.12 -m venv .venv 2>nul
+  if errorlevel 1 py -3 -m venv .venv
   if errorlevel 1 python -m venv .venv
 )
 call .venv\Scripts\activate.bat

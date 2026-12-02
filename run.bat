@@ -4,7 +4,9 @@ title Line-up Sea White (dejar esta ventana abierta)
 
 if not exist .venv (
   echo Instalando por primera vez, esperar un minuto...
-  py -3 -m venv .venv
+  rem el sistema se probo con Python 3.12: con una version mas nueva (3.13 / 3.14) algunas librerias no se instalan
+  py -3.12 -m venv .venv 2>nul
+  if errorlevel 1 py -3 -m venv .venv
   call .venv\Scripts\activate.bat
   python -m pip install --upgrade pip
   pip install -r requirements.txt

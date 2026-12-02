@@ -18,7 +18,7 @@ Leandro mientras esté prendida.
      clientes, line-ups Grain y Flammable).
    - **Borrá la carpeta `.venv`** en la copia (se rearma sola; la vieja no sirve
      en otra PC).
-2. En la PC-servidor, instalá **Python** (python.org → tildar *"Add Python to PATH"*).
+2. En la PC-servidor, instalá **Python 3.12** (python.org → tildar *"Add Python to PATH"*). Usar la 3.12: con una más nueva (3.13 / 3.14) algunas librerías no se instalan.
 
 ## 3. Instalar (una vez)
 
