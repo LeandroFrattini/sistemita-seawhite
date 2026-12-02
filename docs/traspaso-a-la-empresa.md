@@ -11,8 +11,15 @@ hasta verificar que la copia es idéntica.
 - Un **workspace de Render** con la tarjeta de la empresa y, por lo menos, dos personas de la empresa con acceso.
 
 ## 2. El código
-Transferir el repositorio a la organización (GitHub → Settings → Danger zone → Transfer ownership). Se mantiene todo el historial. Quien siga
-mejorando el sistema queda como colaborador con permiso de escritura. Entregar **solo este proyecto** (Sea White).
+El repositorio original **queda en la cuenta de quien desarrolla** (no se transfiere). La empresa crea en su organización un repositorio **nuevo, vacío y
+privado**, invita a quien desarrolla como colaborador con permiso de escritura, y desde la PC del proyecto se sube una copia (con todo el historial):
+
+    git remote add empresa https://github.com/ORGANIZACION/NOMBRE.git
+    git push empresa master
+
+Desde ahí son **dos repositorios independientes**. Para que la empresa reciba una mejora hay que subirla a propósito con `git push empresa master` (su
+servicio se actualiza solo); si la empresa cambia algo directamente en su repositorio, traerlo antes con `git pull empresa master`. Entregar **solo este
+proyecto** (Sea White). El historial lleva el nombre y el mail de quien desarrolla (se revisó que no haya claves ni contraseñas guardadas).
 
 ## 3. El servicio nuevo
 En el Render de la empresa: New → **Blueprint** → elegir el repositorio. `render.yaml` crea el servicio web y la base Postgres con la misma
