@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de traspaso del sistema a la cuenta de la empresa</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font: 12px/1.38 "Segoe UI", Arial, sans-serif; color: #14233a; margin: 0; background: #fff; }
+  .hoja { max-width: 190mm; margin: 0 auto; padding: 10px 0; }
+  h1 { font-size: 20px; margin: 0 0 2px; color: #0f2a4a; }
+  .sub { color: #52627a; margin: 0 0 8px; }
+  .leyenda { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; font-size: 11.5px; }
+  h2 { font-size: 13.5px; margin: 13px 0 4px; padding: 4px 8px; background: #0f2a4a; color: #fff; border-radius: 5px; break-after: avoid; }
+  h2 small { font-weight: 400; opacity: .85; margin-left: 6px; }
+  .quien { display: inline-block; min-width: 54px; padding: 0 6px; margin-right: 6px; font-size: 10.5px; font-weight: 700; text-align: center; border-radius: 999px; letter-spacing: .02em; vertical-align: 1px; }
+  .ellos { background: #dff3e6; color: #0b5132; }
+  .yo { background: #dbe9fb; color: #0e3f78; }
+  .juntos { background: #fdecc8; color: #7a4a00; }
+  ul.pasos { list-style: none; margin: 0; padding: 0; }
+  ul.pasos > li { display: flex; gap: 8px; padding: 4px 2px; border-bottom: 1px solid #e6ecf3; break-inside: avoid; }
+  .caja { flex: 0 0 13px; height: 13px; margin-top: 2px; border: 1.6px solid #0f2a4a; border-radius: 3px; }
+  .t { flex: 1; }
+  .n { font-weight: 700; color: #0f2a4a; margin-right: 3px; }
+  code { font: 11px/1.3 Consolas, "Courier New", monospace; background: #eef2f7; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  pre { margin: 4px 0 2px; padding: 5px 8px; background: #eef2f7; border-radius: 5px; font: 11px/1.45 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all; }
+  .ojo { margin: 5px 0 0; padding: 5px 9px; background: #fff4e5; border-left: 4px solid #e08a00; border-radius: 4px; }
+  .bien { margin: 5px 0 0; padding: 5px 9px; background: #e8f7ee; border-left: 4px solid #1f8f55; border-radius: 4px; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .cuadro { border: 1px solid #c9d5e3; border-radius: 6px; padding: 6px 9px; break-inside: avoid; }
+  .cuadro h3 { font-size: 12px; margin: 0 0 3px; color: #0f2a4a; }
+  .cuadro ul { margin: 0; padding-left: 16px; }
+  .anotar { margin-top: 8px; border: 1.5px dashed #6b7f99; border-radius: 6px; padding: 7px 10px; break-inside: avoid; }
+  .anotar div { display: flex; gap: 6px; align-items: baseline; margin: 5px 0; }
+  .anotar span.l { flex: 0 0 auto; font-weight: 600; }
+  .anotar span.r { flex: 1; border-bottom: 1px solid #14233a; height: 14px; }
+  .pie { margin-top: 10px; font-size: 10.5px; color: #52627a; }
+  @media print { .hoja { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="hoja">
+
+<h1>Traspaso del sistema a la cuenta de la empresa</h1>
+<p class="sub">Paso a paso para hacerlo sentados juntos. El sistema queda idéntico (código y datos) en cuentas de la empresa, que paga ella. Lo que hoy está en mi cuenta <b>no se toca ni se borra</b> hasta que todo esté verificado.</p>
+<div class="leyenda">
+  <span><span class="quien ellos">ELLOS</span> lo hace la empresa</span>
+  <span><span class="quien yo">YO</span> lo hago yo (Leandro)</span>
+  <span><span class="quien juntos">JUNTOS</span> los dos mirando la misma pantalla</span>
+</div>
+
+<div class="dos">
+  <div class="cuadro"><h3>✔ Lo que trae el repositorio (el «clon»)</h3>
+    <ul><li>Todo el código y todas las pantallas</li><li>Plantillas de Excel y Word, adjuntos de Pending Docs</li><li>La configuración del servicio y de la base (<code>render.yaml</code>)</li><li>Los scripts de respaldo y la documentación</li></ul></div>
+  <div class="cuadro"><h3>✘ Lo que NO trae (se pasa aparte)</h3>
+    <ul><li>Los <b>datos</b>: clientes, fórmulas, tarifas, proformas, vouchers, serenos con sus firmas, usuarios → paso 6 y 7</li><li>El <code>SECRET_KEY</code> y las variables cargadas a mano → paso 3</li></ul></div>
+</div>
+
+<h2>0 · Antes de sentarse</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="quien ellos">ELLOS</span> Un mail <b>de la empresa</b> (no personal) para GitHub y Render, y la <b>tarjeta de la empresa</b> para pagar el servicio.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="quien ellos">ELLOS</span> Decidir <b>dos personas administradoras</b> (para que no dependa de una sola) y si usan <b>dominio propio</b> (sí / no).</span></li>
+  <li><span class="caja"></span><span class="t"><span class="quien yo">YO</span> Tener a mano mi usuario de GitHub y de Render, la PC con el sistema (<code>C:\proyectos\lineup</code>) y un pendrive.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="quien yo">YO</span> Hacer un respaldo de prueba (doble clic en <code>scripts\respaldar_base.bat</code>) para comprobar que conecta con mi base.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="quien yo">YO</span> Anotar las variables que tiene hoy mi servicio: Render → el servicio → <b>Environment</b>. Anotarlas en el cuadro del final (además de <code>SECRET_KEY</code>).</span></li>
+  <li><span class="caja"></span><span class="t"><b>Recomendado:</b> hacer todo hasta el paso 8 unos días antes como <b>ensayo</b> (sin suspender mi servicio ni avisar a nadie). El ensayo se puede repetir sin riesgo.</span></li>
+</ul>
+
+<h2>1 · GitHub: que el código quede en la empresa</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">1.1</span><span class="quien ellos">ELLOS</span> Crear la cuenta en <code>github.com</code> con el mail de la empresa.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">1.2</span><span class="quien ellos">ELLOS</span> Crear una <b>organización</b>: botón «+» arriba a la derecha → <b>New organization</b> → plan <b>Free</b> → nombre (por ejemplo <code>seawhite</code>). Sumar a la segunda persona como <b>Owner</b>. Pasarme el nombre de la organización.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">1.3</span><span class="quien yo">YO</span> Transferir el repositorio <code>sistemita-seawhite</code>: en el repositorio → <b>Settings</b> → abajo, <b>Danger Zone</b> → <b>Transfer ownership</b> → escribir el nombre de la organización y confirmar con el nombre del repositorio. Si pide aceptación, <span class="quien ellos">ELLOS</span> aceptan desde el mail o desde la organización.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">1.4</span><span class="quien ellos">ELLOS</span> Comprobar que el repositorio quedó dentro de la organización y que figura <b>Private</b>. Si quieren que yo siga ayudando: Settings → <b>Collaborators</b> → invitarme con permiso <b>Write</b>.</span></li>
+</ul>
+
+<h2>2 · Render: crear el servicio nuevo (el clon funcionando)</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">2.1</span><span class="quien ellos">ELLOS</span> Crear la cuenta en <code>render.com</code> con el mail de la empresa (conviene «Sign up with GitHub» con la cuenta de la empresa) y cargar la <b>tarjeta</b> en la sección de facturación (Billing) del workspace.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">2.2</span><span class="quien ellos">ELLOS</span> <b>New → Blueprint</b> → «Connect GitHub» → instalar Render en la <b>organización</b> dándole acceso al repositorio <code>sistemita-seawhite</code> → elegir ese repositorio, rama <code>master</code>.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">2.3</span><span class="quien juntos">JUNTOS</span> Render muestra qué va a crear: tienen que aparecer <b>2 cosas</b>, el servicio web <code>sistemita-seawhiters</code> y la base <code>sistemita-seawhiters-db</code>. <b>Apply</b> y esperar a que el servicio diga <b>Live</b> (unos minutos).</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">2.4</span><span class="quien ellos">ELLOS</span> Anotar la dirección que le asignó Render (<code>https://…onrender.com</code>) en el cuadro del final. Puede ser distinta de la actual.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">2.5</span><span class="quien juntos">JUNTOS</span> Abrir esa dirección: tiene que aparecer la pantalla de ingreso. Esto confirma que <b>el clon con todas las funciones anda</b>. Todavía tiene solo datos de ejemplo (usuario <code>admin</code>; la clave está en Render → el servicio → Environment → <code>BOOTSTRAP_ADMIN_PASSWORD</code>).</span></li>
+</ul>
+
+<h2>3 · Variables del servicio <small>importante: sin esto se rompen las sesiones y el doble factor (2FA)</small></h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">3.1</span><span class="quien yo">YO</span> En <b>mi</b> Render: el servicio actual → <b>Environment</b> → <code>SECRET_KEY</code> → mostrar el valor y copiarlo.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">3.2</span><span class="quien ellos">ELLOS</span> En <b>su</b> Render: el servicio nuevo → <b>Environment</b> → <code>SECRET_KEY</code> → <b>pegar</b> (reemplaza el que generó solo) → <b>Save</b>. Repetir con cada variable extra que anoté en el paso 0. El servicio se reinicia solo.</span></li>
+  <li><span class="t" style="margin-left:21px"><div class="ojo">La clave se pega <b>desde el portapapeles</b>, sin mandarla por mail ni por chat.</div></span></li>
+</ul>
+
+<h2>4 · Direcciones de las dos bases</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">4.1</span><span class="quien yo">YO</span> Mi Render → la base <code>sistemita-seawhiters-db</code> → <b>Connect</b> → copiar la <b>External Database URL</b>. Es la <b>VIEJA</b>.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">4.2</span><span class="quien ellos">ELLOS</span> Su Render → la base nueva → <b>Connect</b> → copiar la <b>External Database URL</b>. Es la <b>NUEVA</b>. La copian y pegan ellos: su contraseña no pasa por mí.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">4.3</span> Si más adelante «no conecta»: en cada base → <b>Access Control</b> → permitir la IP de esta PC.</span></li>
+</ul>
+
+<h2>5 · Frenar la carga de datos <small>solo el día real (en el ensayo se saltea)</small></h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">5.1</span><span class="quien ellos">ELLOS</span> Avisar al equipo: «hasta nuevo aviso no se carga nada en el sistema».</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">5.2</span><span class="quien yo">YO</span> Mi Render → el servicio actual → <b>Settings</b> → <b>Suspend Service</b>. Así nadie puede cargar datos mientras se copia. <b>La base vieja no se toca.</b></span></li>
+</ul>
+
+<h2>6 · Respaldo de seguridad</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">6.1</span><span class="quien yo">YO</span> Doble clic en <code>C:\proyectos\lineup\scripts\respaldar_base.bat</code> → pegar la URL <b>VIEJA</b> → Enter. Termina con «Listo: C:\Respaldos\respaldo-….zip».</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">6.2</span><span class="quien yo">YO</span> Copiar ese ZIP al <b>pendrive</b> y dárselo a la persona responsable de la empresa (tiene firmas, CUIL, DNI y teléfonos: guardarlo bien).</span></li>
+</ul>
+
+<h2>7 · Copiar la base de datos al sistema nuevo</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">7.1</span><span class="quien yo">YO</span> Abrir <code>cmd</code> y escribir, uno por uno:
+    <pre>cd /d C:\proyectos\lineup
+.venv\Scripts\activate</pre></span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">7.2</span><span class="quien juntos">JUNTOS</span> Copiar (la URL <b>nueva</b> la pega <span class="quien ellos">ELLOS</span>; las dos van <b>entre comillas</b>):
+    <pre>python scripts\copiar_base.py copiar "URL_VIEJA" "URL_NUEVA" --reemplazar</pre></span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">7.3</span><span class="quien juntos">JUNTOS</span> Esperar. Tiene que terminar con la frase <b>«TODO IGUAL: la copia es idéntica al origen»</b>.
+    <div class="ojo">Si dice <b>DIFERENTE</b> o da un error: <b>no seguir</b>. No se perdió nada (la base vieja no se tocó). Se puede repetir el paso 7.2 las veces que haga falta.</div></span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">7.4</span><span class="quien ellos">ELLOS</span> Reiniciar el servicio nuevo en Render (<b>Manual Deploy</b> → <i>Restart service</i>, o «Deploy latest commit») para que arranque con los datos copiados.</span></li>
+</ul>
+
+<h2>8 · Comprobar que anda todo <small>entrar con un usuario real, no con el de ejemplo</small></h2>
+<div class="dos">
+  <div class="cuadro"><ul class="pasos">
+    <li><span class="caja"></span><span class="t">Entrar con un usuario de siempre (y su 2FA, si lo tiene)</span></li>
+    <li><span class="caja"></span><span class="t">Line-up: se ven los barcos y se puede exportar el Excel / el mail</span></li>
+    <li><span class="caja"></span><span class="t">Nuestros barcos: operados y filas en verde</span></li>
+    <li><span class="caja"></span><span class="t">Clientes y Fórmulas / Tarifas: están todos, con sus valores</span></li>
+    <li><span class="caja"></span><span class="t">Vouchers: la lista está y se abre uno</span></li>
+  </ul></div>
+  <div class="cuadro"><ul class="pasos">
+    <li><span class="caja"></span><span class="t">Proforma final: abrir una vieja desde el historial y bajar el Excel</span></li>
+    <li><span class="caja"></span><span class="t">Serenos: se ve el padrón con las <b>firmas</b>; bajar un Excel y comprobar que la firma sale en el recibo</span></li>
+    <li><span class="caja"></span><span class="t">Encargados y resumen de serenos: los números coinciden</span></li>
+    <li><span class="caja"></span><span class="t">Utilidades: Números importantes, Ritmos de Carga, Mareas, Documentación</span></li>
+    <li><span class="caja"></span><span class="t">Administración → Usuarios: están los dos administradores</span></li>
+  </ul></div>
+</div>
+<div class="bien">Si algo de esta lista falla: <b>no se avisa a nadie todavía</b>. La vuelta atrás es simple: en mi Render, <b>Resume</b> del servicio viejo, y se sigue usando como hasta hoy.</div>
+
+<h2>9 · El cambio</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">9.1</span><span class="quien ellos">ELLOS</span> Avisar al equipo la <b>dirección nueva</b> (la del cuadro de abajo) y que la guarden en favoritos. Todos tienen que <b>volver a entrar</b> (las sesiones viejas se cierran).</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">9.2</span><span class="quien ellos">ELLOS</span> Si usan <b>dominio propio</b>: servicio nuevo → <b>Settings → Custom Domains</b> → agregarlo y cambiar el DNS como indica Render. <span class="quien yo">YO</span> lo saco del servicio viejo.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">9.3</span> El ayudante de Outlook (si está instalado en alguna PC) <b>no hay que tocarlo</b>: funciona con cualquier dirección.</span></li>
+</ul>
+
+<h2>10 · Después</h2>
+<ul class="pasos">
+  <li><span class="caja"></span><span class="t"><span class="n">10.1</span><span class="quien yo">YO</span> Dejar el servicio y la base <b>viejos</b> sin tocar y suspendidos unas <b>dos semanas</b> (hasta el ____ / ____ / ______). Después de esa fecha, y con el respaldo ya en manos de la empresa, borrar el servicio y la base viejos: <b>ahí dejo de pagar yo</b>. (Borrar la base es definitivo: solo con el respaldo guardado.)</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">10.2</span><span class="quien yo">YO</span> Borrar los respaldos de mi PC (<code>C:\Respaldos</code> y la carpeta Descargas) cuando terminemos.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">10.3</span><span class="quien ellos">ELLOS</span> Guardar el pendrive en un lugar seguro y decidir <b>quién hace el respaldo semanal</b> (hoy se hace con el <code>.bat</code>, desde una PC que tenga el sistema instalado; si quieren, se los preparo). Revisar también qué copia de seguridad incluye el plan de su base en Render.</span></li>
+  <li><span class="caja"></span><span class="t"><span class="n">10.4</span><span class="quien ellos">ELLOS</span> Comprobar que haya <b>dos administradores</b> con doble factor (2FA) en el sistema.</span></li>
+</ul>
+
+<div class="anotar">
+  <b>Para anotar durante el traspaso</b>
+  <div><span class="l">Organización de GitHub:</span><span class="r"></span></div>
+  <div><span class="l">Dirección nueva del sistema:</span><span class="r"></span></div>
+  <div><span class="l">Variables extra a copiar (además de SECRET_KEY):</span><span class="r"></span></div>
+  <div><span class="l">Administradores (nombres):</span><span class="r"></span></div>
+  <div><span class="l">Fecha del cambio:</span><span class="r"></span><span class="l">Fecha para borrar lo viejo:</span><span class="r"></span></div>
+</div>
+<p class="pie">Los nombres de los botones de Render y GitHub pueden variar un poco con el tiempo. Más detalle técnico: <code>docs/traspaso-a-la-empresa.md</code>. Script de copia: <code>scripts/copiar_base.py</code> (respaldar · copiar · comparar · restaurar).</p>
+
+</div>
+</body>
+</html>
