@@ -59,7 +59,7 @@
           <th>Vessel</th>
           {% if flammable %}
           <th>ETA</th><th>ETB</th><th>ETS</th>
-          <th>OPS</th><th>QTTS</th><th>PRODUCT</th><th>SHIPPER/RECEIVER</th><th>DESTINY</th>
+          <th>OPS</th><th>QTTS</th><th>PRODUCT</th>{% if not term.hide_shipper %}<th>SHIPPER/RECEIVER</th>{% endif %}{% if not term.hide_destination %}<th>DESTINY</th>{% endif %}
           <th class="col-ours">2ND CALL</th>
           {% elif term.simple_columns %}
           <th>Type</th><th>IMO</th>
@@ -67,7 +67,7 @@
           {% else %}
           <th>Type</th><th>IMO</th>
           <th>ETA</th><th>ETB</th><th>ETC</th>
-          <th>Oper.</th><th>Quantity</th><th>Grade</th><th>Shipper</th><th>Destination</th>
+          <th>Oper.</th><th>Quantity</th><th>Grade</th>{% if not term.hide_shipper %}<th>Shipper</th>{% endif %}{% if not term.hide_destination %}<th>Destination</th>{% endif %}
           {% endif %}
           <th>LOCAL</th><th>PRINCIPAL</th>
           <th class="col-ours">Nuestro</th>
@@ -104,8 +104,8 @@
           <td><input data-f="operation" value="{{ call.operation }}" class="w-oper"></td>
           <td><input data-f="quantity" value="{{ call.quantity }}" class="w-qty"></td>
           <td><input data-f="grade" value="{{ call.grade }}" class="w-grade"></td>
-          <td><input data-f="shipper" value="{{ call.shipper }}" class="w-grade"></td>
-          <td><input data-f="destination" value="{{ call.destination }}" class="w-grade"></td>
+          {% if not term.hide_shipper %}<td><input data-f="shipper" value="{{ call.shipper }}" class="w-grade"></td>{% endif %}
+          {% if not term.hide_destination %}<td><input data-f="destination" value="{{ call.destination }}" class="w-grade"></td>{% endif %}
           {% endif %}
           {% if flammable %}
           <td class="col-ours"><input type="checkbox" data-f="second_call" {{ 'checked' if call.second_call }}></td>

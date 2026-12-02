@@ -123,6 +123,8 @@ _MIGRATIONS = [
     ("vessel_files", "exterior", "BOOLEAN DEFAULT FALSE"),
     ("vessel_files", "checklist", "TEXT DEFAULT ''"),
     ("terminals", "simple_columns", "BOOLEAN DEFAULT FALSE"),
+    ("terminals", "hide_shipper", "BOOLEAN DEFAULT FALSE"),
+    ("terminals", "hide_destination", "BOOLEAN DEFAULT FALSE"),
     ("operated_vessels", "servicio", "TEXT DEFAULT 'FULL'"),
     ("proformas_finales", "servicio", "TEXT DEFAULT 'FULL'"),
     ("vessel_calls", "etb_manual", "BOOLEAN DEFAULT FALSE"),
@@ -419,6 +421,19 @@ def _seed_doc_agencies(db: Session, folder: Path = DOC_AGENCIES_DIR) -> None:
             db.add(AppSetting(key="docgen_heinlein_stowage_plan", value="1"))
 
 
+def _ocultar_columnas_iniciales(db: Session) -> None:
+    """Una sola vez: SITIO 5 sin Shipper/Receiver y Otamerica 1 y 2 sin Destination (despues se cambia desde Administracion -> Terminales)."""
+    if db.get(AppSetting, "terminal_columnas_ocultas_v1"):
+        return
+    for t in db.scalars(select(Terminal)):
+        nombre = f"{t.code} {t.name}".upper()
+        if "SITIO 5" in nombre:
+            t.hide_shipper = True
+        if "OTAMERICA" in nombre:
+            t.hide_destination = True
+    db.add(AppSetting(key="terminal_columnas_ocultas_v1", value="1"))
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)
     db: Session = SessionLocal()
@@ -428,6 +443,8 @@ def init_db() -> None:
         _seed_terminals(db)
         _seed_flammable_terminals(db)
         _seed_extra_terminals(db)
+        db.flush()
+        _ocultar_columnas_iniciales(db)
         _seed_clients(db)
         _seed_lineup(db)
         _seed_signature(db)

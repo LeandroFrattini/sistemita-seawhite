@@ -77,6 +77,10 @@ class Terminal(Base):
     # Vessel/Type/IMO/ETA/ETB/ETC -- LOCAL/PRINCIPAL/Nuestro/Otras agencias
     # se mantienen igual, sigue funcionando con Nuestros Barcos/Reportes.
     simple_columns: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Columnas que NO se muestran en la grilla del line-up de ese muelle (ej. SITIO 5 sin Shipper/Receiver; Otamerica 1 y 2 sin Destination).
+    # Los datos ya cargados no se borran: solo se ocultan en pantalla.
+    hide_shipper: Mapped[bool] = mapped_column(Boolean, default=False)
+    hide_destination: Mapped[bool] = mapped_column(Boolean, default=False)
 
     calls: Mapped[list["VesselCall"]] = relationship(
         back_populates="terminal", order_by="VesselCall.sort_order"

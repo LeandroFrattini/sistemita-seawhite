@@ -730,3 +730,8 @@ Solapa **«Respaldo de la base»** del menú de administrador (solo administrado
 - Después de cargar, **los usuarios pasan a ser los del respaldo**: hay que entrar de nuevo con los usuarios y claves de siempre.
 - Sirve para mudar el sistema a otra cuenta y como respaldo periódico. El script `scripts/copiar_base.py` usa el mismo formato y la misma lógica (`app/respaldo.py`).
 - Código: `app/respaldo.py`, rutas `/admin/respaldo*` en `app/routers/admin.py`, pantallas `admin/respaldo.html` y `admin/respaldo_listo.html`. Test: `t_respaldo_admin`.
+
+## Line-up: columnas que se ocultan por muelle (Shipper/Receiver y Destination)
+En la grilla del line-up (Grain y Flammable) cada muelle puede **ocultar** la columna **Shipper/Receiver** y/o la columna **Destination** (en Flammable: SHIPPER/RECEIVER y DESTINY). Se elige en **Administración → Terminales**, con las casillas «Sin Shipper/Receiver» y «Sin Destination» (también al dar de alta un muelle). Ocultar **no borra** lo que ya estaba cargado: solo no se muestra en esa grilla (el resto de las pantallas, el Excel y los mails no cambian).
+- **Arreglo inicial (una sola vez, al actualizar el sistema):** los muelles cuyo código o nombre contiene **«SITIO 5»** quedan **sin Shipper/Receiver**, y los de **OTAMERICA** (Sitio 1 y 2) quedan **sin Destination**. Después se cambia a mano desde Administración; si el muelle no se llama «SITIO 5», hay que tildarlo ahí.
+- Código: campos `hide_shipper` / `hide_destination` de `Terminal` (`app/models.py`), `_ocultar_columnas_iniciales` en `app/seed.py`, `app/templates/lineup.html` y `app/templates/admin/home.html`. Test: `t_columnas_terminal`.
