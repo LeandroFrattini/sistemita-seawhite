@@ -32,7 +32,14 @@ Variables de entorno:
 - `BOOTSTRAP_ADMIN_PASSWORD` se genera nueva; con los datos copiados deja de importar (los usuarios ya existen).
 
 ## 4. La base de datos (lo importante)
-`scripts/copiar_base.py` copia **todas** las tablas (no usar `migrate_to_postgres.py`: es el de la primera migración y solo conoce 13 tablas).
+**Camino simple (recomendado): el botón de Administración → Respaldo de la base** (solo administradores generales, con la contraseña puesta hace poco):
+1. En el sistema actual: **Descargar respaldo ahora** → un ZIP con todas las tablas (anotar «Hoy hay N filas en M tablas»).
+2. En el sistema nuevo (entrando con el usuario inicial): **Cargar la base de datos** → elegir el ZIP → **Ver qué cambiaría** → tildar que se descargó el respaldo
+   actual, escribir **CARGAR** y confirmar. Es **todo o nada**: si algo falla no se cambia nada. Después se entra con los usuarios del respaldo.
+3. Comprobar que el sistema nuevo muestra el mismo «N filas en M tablas».
+No hace falta instalar nada ni conocer la dirección ni la contraseña de la base.
+
+**Plan B: el script.** `scripts/copiar_base.py` copia **todas** las tablas (no usar `migrate_to_postgres.py`: es el de la primera migración y solo conoce 13 tablas).
 Solo **lee** la base de origen. Necesita la *External Database URL* de cada base (Render → la base → Connect). Si no conecta, revisar *Access Control*
 de la base en Render.
 

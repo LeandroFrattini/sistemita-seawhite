@@ -1,13 +1,21 @@
 import logging
 import re
+import secrets
+import tempfile
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from sqlalchemy import select
 
-from ..auth import admin_required, hash_password
+from .. import respaldo
+from ..auth import admin_required, gate_ok, hash_password
 from ..database import get_db
 from ..models import EventTemplate, OperatedVessel, ReportLog, Terminal, User, Voucher
 from ..service import CC_KEY, DEFAULT_CC, SIGNATURE_KEY, all_terminals, get_setting, set_setting, split_emails
@@ -16,6 +24,7 @@ FLAMMABLE_LIST_KEY = "flammable_list_emails"
 from ..templating import templates
 
 router = APIRouter(prefix="/admin")
+log = logging.getLogger("app.admin")
 
 
 ADMIN_TABS = {"usuarios", "terminales", "wordings", "mails", "clientes", "registros"}
@@ -313,3 +322,83 @@ def delete_event_template(
         db.delete(e)
         db.commit()
     return RedirectResponse("/admin?tab=wordings#sec-events", status_code=302)
+
+
+# ------------------------------------------------------------------------------------------------ respaldo de la base de datos
+# Descargar un respaldo completo y cargar uno (por ejemplo, al mudar el sistema a otra cuenta). Solo administradores, y con la contraseña puesta hace poco.
+RESPALDO_DIR = Path(tempfile.gettempdir()) / "sistemita_respaldos"   # el ZIP subido espera aca entre la vista previa y la confirmacion
+RESPALDO_VIGENCIA = 30 * 60                                          # segundos que vale una vista previa
+_cargando = threading.Lock()                                         # una sola carga a la vez
+TOKEN = re.compile(r"^[0-9a-f]{32}$")
+
+
+def respaldo_required(request: Request, user: User = Depends(admin_required)) -> User:
+    """Administrador que puso su contraseña hace poco (la misma doble seguridad de Serenos y Encargados): si no, se la pide y vuelve."""
+    if not gate_ok(request, user):
+        raise HTTPException(status_code=status.HTTP_303_SEE_OTHER, headers={"Location": "/administracion/acceso-datos?next=" + quote("/admin/respaldo", safe="")})
+    return user
+
+
+def _limpiar_pendientes() -> None:
+    RESPALDO_DIR.mkdir(parents=True, exist_ok=True)
+    for f in RESPALDO_DIR.glob("*.zip"):
+        if time.time() - f.stat().st_mtime > RESPALDO_VIGENCIA:
+            f.unlink(missing_ok=True)
+
+
+def _pantalla(request: Request, user: User, db: Session, **extra):
+    return templates.TemplateResponse(request, "admin/respaldo.html", {"user": user, "hoy": respaldo.contar(db.connection()), "vista": None, "error": "", "token": "", **extra})
+
+
+@router.get("/respaldo", response_class=HTMLResponse)
+def respaldo_page(request: Request, db: Session = Depends(get_db), user: User = Depends(respaldo_required)):
+    return _pantalla(request, user, db)
+
+
+@router.get("/respaldo/descargar")
+def respaldo_descargar(db: Session = Depends(get_db), user: User = Depends(respaldo_required)):
+    datos = respaldo.generar_zip(db.connection())
+    log.warning("respaldo de la base descargado por %s (%d bytes)", user.username, len(datos))
+    nombre = f"respaldo-{datetime.now().strftime('%Y-%m-%d_%H-%M')}.zip"
+    return Response(content=datos, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{nombre}"', "Cache-Control": "no-store"})
+
+
+@router.post("/respaldo/previsualizar", response_class=HTMLResponse)
+async def respaldo_previsualizar(request: Request, archivo: UploadFile = File(None), db: Session = Depends(get_db), user: User = Depends(respaldo_required)):
+    """Lee el ZIP y muestra que cambiaria, sin tocar la base. Recien con la confirmacion se carga."""
+    try:
+        datos = await archivo.read(respaldo.MAX_ZIP + 1) if archivo is not None else b""
+        info = respaldo.leer_zip(datos)
+    except respaldo.RespaldoInvalido as e:
+        return _pantalla(request, user, db, error=str(e))
+    _limpiar_pendientes()
+    token = secrets.token_hex(16)
+    (RESPALDO_DIR / f"{token}.zip").write_bytes(datos)
+    return _pantalla(request, user, db, vista=respaldo.previsualizar(db.connection(), info), token=token)
+
+
+@router.post("/respaldo/aplicar", response_class=HTMLResponse)
+async def respaldo_aplicar(request: Request, token: str = Form(""), confirmacion: str = Form(""), descargado: str = Form(""),
+                           db: Session = Depends(get_db), user: User = Depends(respaldo_required)):
+    ruta = RESPALDO_DIR / f"{token}.zip"
+    if not TOKEN.match(token) or not ruta.exists() or time.time() - ruta.stat().st_mtime > RESPALDO_VIGENCIA:
+        return _pantalla(request, user, db, error="La vista previa venció o no existe. Volvé a subir el ZIP.")
+    if confirmacion.strip().upper() != "CARGAR" or not descargado:
+        return _pantalla(request, user, db, error="Falta confirmar: escribí CARGAR y tildá que descargaste el respaldo actual.", vista=respaldo.previsualizar(db.connection(), respaldo.leer_zip(ruta.read_bytes())), token=token)
+    if not _cargando.acquire(blocking=False):
+        return _pantalla(request, user, db, error="Ya hay una carga en curso. Esperá a que termine.")
+    usuario = user.username
+    try:
+        try:
+            cargadas = respaldo.restaurar(db.connection(), ruta.read_bytes())  # todo o nada, dentro de la transaccion de esta pantalla
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            log.exception("respaldo: NO se pudo cargar (usuario=%s)", usuario)
+            motivo = str(e) if isinstance(e, respaldo.RespaldoInvalido) else "Error inesperado. No se cambió nada."
+            return _pantalla(request, user, db, error="NO SE CARGÓ NADA. " + motivo)
+    finally:
+        _cargando.release()
+    ruta.unlink(missing_ok=True)
+    log.warning("respaldo de la base CARGADO por %s: %d tablas, %d filas", usuario, len(cargadas), sum(cargadas.values()))
+    return templates.TemplateResponse(request, "admin/respaldo_listo.html", {"tablas": len(cargadas), "filas": sum(cargadas.values())})

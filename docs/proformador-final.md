@@ -720,3 +720,13 @@ Antes los datos viajaban solo de «Nuestros barcos» a la proforma. Ahora tambi�
 - **Reglas**: solo se escribe lo que se cargó (un campo vacío **nunca borra** lo que ya estaba); solo en un barco real de la lista (no el de prueba ni uno escrito a mano); volver a guardar lo mismo no cambia nada; si algo falla, no frena la proforma.
 - **No** se abre un voucher pendiente por esto (la proforma ya se está haciendo): el voucher se hace desde su botón en la fila.
 - Código: `app/barcos_sync.py`, ruta `/administracion/proforma-final/sincronizar-barco` y los dos engarces en `app/routers/proforma_final.py`; `devolverBarco()` en `proforma_final.html`. Test: `t_sync_barco`.
+
+## Administración general → Respaldo de la base (descargar y cargar la base completa)
+Solapa **«Respaldo de la base»** del menú de administrador (solo administradores generales, y con la contraseña puesta hace poco: la misma doble seguridad de Serenos y Encargados).
+- **Descargar respaldo ahora**: un ZIP con **todas** las tablas (clientes, fórmulas, tarifas, proformas, vouchers, serenos con sus firmas, usuarios…) y un resumen con la cantidad de filas. No cambia nada del sistema. Conviene bajarlo una vez por semana y guardarlo fuera del sistema (tiene datos personales y firmas).
+- **Cargar la base de datos**: se elige el ZIP → **vista previa** (por tabla: filas en el respaldo vs. filas hoy, con avisos de tablas desconocidas o que no vienen) → para aplicar hay que **tildar que se descargó el respaldo actual y escribir CARGAR**. Reemplaza el contenido de las tablas por el del ZIP.
+- **Todo o nada**: se hace en una sola transacción; si algo falla (datos dañados, cantidades que no coinciden con el resumen, error de la base) se deshace todo y la base queda exactamente como estaba («NO SE CARGÓ NADA»).
+- **Seguridad del archivo**: tope de tamaño, solo nombres de tabla válidos (sin rutas), se rechaza un respaldo de una versión más nueva del sistema, el ZIP subido espera 30 minutos en el servidor y se borra al aplicar, y la confirmación no se puede saltear.
+- Después de cargar, **los usuarios pasan a ser los del respaldo**: hay que entrar de nuevo con los usuarios y claves de siempre.
+- Sirve para mudar el sistema a otra cuenta (ver `docs/traspaso-a-la-empresa.md` y `docs/hoja-de-traspaso.pdf`) y como respaldo periódico. El script `scripts/copiar_base.py` usa el mismo formato y la misma lógica (`app/respaldo.py`).
+- Código: `app/respaldo.py`, rutas `/admin/respaldo*` en `app/routers/admin.py`, pantallas `admin/respaldo.html` y `admin/respaldo_listo.html`. Test: `t_respaldo_admin`.

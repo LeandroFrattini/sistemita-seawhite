@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy import DateTime, Date, LargeBinary, Numeric, create_engine, func, inspect, select, text  # noqa: E402
 
-from app import models  # noqa: E402,F401  (registra todas las tablas)
+from app import models, respaldo  # noqa: E402,F401  (registra todas las tablas)
 from app.database import Base  # noqa: E402
 
 LOTE = 500
@@ -183,18 +183,12 @@ def cmd_respaldar(origen_url: str, archivo: str) -> int:
     desconocidas = tablas_desconocidas(origen)
     if desconocidas:
         print("ATENCIÓN: el origen tiene tablas que el sistema no conoce y NO entran en el respaldo:", ", ".join(desconocidas))
-    resumen = {}
-    with zipfile.ZipFile(archivo, "w", zipfile.ZIP_DEFLATED) as z:
-        for t in tablas():
-            if not inspect(origen).has_table(t.name):
-                continue
-            buf, n = io.StringIO(), 0
-            for f in filas_de_base(origen, t):
-                buf.write(json.dumps({c: a_json(t.c[c], v) for c, v in f.items()}, ensure_ascii=False) + "\n"); n += 1
-            z.writestr(f"{t.name}.jsonl", buf.getvalue())
-            resumen[t.name] = n
-            print(f"  {t.name}: {n} fila(s)")
-        z.writestr("_resumen.json", json.dumps({"creado": datetime.now().isoformat(timespec="seconds"), "filas": resumen}, indent=1))
+    with origen.connect() as c:
+        datos = respaldo.generar_zip(c)  # el mismo respaldo que baja el botón de Administración → Respaldo de la base
+    Path(archivo).write_bytes(datos)
+    resumen = respaldo.leer_zip(datos)["filas"]
+    for nombre, n in resumen.items():
+        print(f"  {nombre}: {n} fila(s)")
     print(f"\nRespaldo guardado en {archivo}. Guardalo en un lugar seguro: tiene todos los datos (incluidas las firmas).")
     return 0
 
@@ -216,21 +210,22 @@ def cmd_copiar(origen_url: str, destino_url: str, reemplazar: bool) -> int:
 
 def cmd_restaurar(archivo: str, destino_url: str, reemplazar: bool) -> int:
     destino = engine_de(destino_url)
-    preparar_destino(destino, reemplazar)
-    with zipfile.ZipFile(archivo) as z:
-        nombres = set(z.namelist())
-        for t in tablas():
-            if f"{t.name}.jsonl" not in nombres:
-                continue
-            cols = {c["name"] for c in inspect(destino).get_columns(t.name)}
-            filas = ({c: de_json(t.c[c], v) for c, v in json.loads(linea).items() if c in cols} for linea in z.read(f"{t.name}.jsonl").decode().splitlines() if linea.strip())
-            print(f"  {t.name}: {escribir(destino, t, filas)} fila(s) restaurada(s)")
-        esperado = json.loads(z.read("_resumen.json"))["filas"] if "_resumen.json" in nombres else {}
-    ajustar_secuencias(destino)
-    real = contar(destino)
-    mal = {k: (v, real.get(k)) for k, v in esperado.items() if real.get(k) != v}
-    print("\n" + ("Restaurado: las cantidades de filas coinciden con el respaldo." if not mal else f"HAY DIFERENCIAS en las cantidades (respaldo, base): {mal}"))
-    return 0 if not mal else 3
+    Base.metadata.create_all(destino)
+    con_datos = {k: v for k, v in contar(destino).items() if v}
+    if con_datos and not reemplazar:
+        print("El destino ya tiene datos (" + ", ".join(f"{k}: {v}" for k, v in list(con_datos.items())[:6]) + "…).")
+        print("Se reemplazan al cargar. Si es lo que querés, repetí el comando agregando --reemplazar.")
+        return 2
+    try:
+        with destino.begin() as c:  # todo o nada: si algo falla se deshace y el destino queda como estaba
+            cargadas = respaldo.restaurar(c, Path(archivo).read_bytes())
+    except respaldo.RespaldoInvalido as e:
+        print(f"\nNO SE CARGÓ NADA: {e}")
+        return 3
+    for nombre, n in cargadas.items():
+        print(f"  {nombre}: {n} fila(s) restaurada(s)")
+    print("\nRestaurado: las cantidades de filas coinciden con el respaldo.")
+    return 0
 
 
 def main() -> int:

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block nav_admin %}active{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">Respaldo de la base de datos</h1>
+    <span class="muted">Descargá una copia de todo lo que tiene el sistema, o cargá una (por ejemplo, al mudarlo a otra cuenta).</span>
+  </div>
+  <div class="actions"><a class="btn" href="/admin">← Administración</a></div>
+</div>
+
+{% if error %}<p class="flash-inline rs-error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="card rs-card">
+  <h3>1 · Descargar un respaldo</h3>
+  <p class="muted" style="margin-top:0">Un archivo ZIP con <b>todas</b> las tablas: clientes, fórmulas, tarifas, proformas, vouchers, serenos con sus firmas, usuarios, historial… No cambia nada del sistema.
+  Hoy hay <b>{{ hoy.values()|sum }}</b> filas en <b>{{ hoy|length }}</b> tablas.</p>
+  <a class="btn primary" href="/admin/respaldo/descargar">⬇ Descargar respaldo ahora</a>
+  <p class="muted rs-nota">Tiene datos personales y firmas: guardalo en un lugar seguro y no lo mandes por mail ni lo subas a ningún lado. Conviene hacerlo una vez por semana.</p>
+</div>
+
+{% if not vista %}
+<div class="card rs-card">
+  <h3>2 · Cargar la base de datos desde un respaldo</h3>
+  <p class="rs-peligro"><b>Atención:</b> cargar un respaldo <b>reemplaza</b> lo que hay hoy en el sistema por lo del archivo. Antes de aplicar te muestro qué cambia y te pido confirmar. Si algo falla, no se cambia nada.</p>
+  <form method="post" action="/admin/respaldo/previsualizar" enctype="multipart/form-data" class="rs-form">
+    <label>Archivo ZIP del respaldo<input type="file" name="archivo" accept=".zip" required></label>
+    <button type="submit" class="primary">Ver qué cambiaría</button>
+  </form>
+</div>
+{% else %}
+<form method="post" action="/admin/respaldo/aplicar" class="card rs-card" id="rs-aplicar">
+  <h3>2 · Esto es lo que cambiaría{% if vista.creado %} <small class="muted">(respaldo hecho el {{ vista.creado.replace('T', ' ') }})</small>{% endif %}</h3>
+  <p class="rs-peligro">Al confirmar, el sistema pasa a tener <b>{{ vista.total_zip }}</b> filas (hoy tiene <b>{{ vista.total_hoy }}</b>). Los <b>usuarios</b> también se reemplazan: después de cargar, vas a entrar con los usuarios y claves del respaldo.</p>
+  {% for a in vista.avisos %}<p class="flash-inline" role="status">{{ a }}</p>{% endfor %}
+  <table class="list rs-tabla">
+    <thead><tr><th>Tabla</th><th class="num">En el respaldo</th><th class="num">Hoy en el sistema</th><th></th></tr></thead>
+    <tbody>
+    {% for f in vista.filas %}
+      <tr class="{{ '' if f.igual else 'rs-cambia' }}">
+        <td>{{ f.tabla }}</td>
+        <td class="num">{{ f.zip if f.zip is not none else '—' }}</td>
+        <td class="num">{{ f.hoy }}</td>
+        <td>{% if f.zip is none %}<span class="muted">no se toca</span>{% elif f.igual %}<span class="muted">igual</span>{% else %}<b>cambia</b>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <input type="hidden" name="token" value="{{ token }}">
+  <div class="rs-confirmar">
+    <label class="rs-chk"><input type="checkbox" name="descargado" value="1" id="rs-descargado"> Ya descargué un respaldo de la base actual (<a href="/admin/respaldo/descargar">descargarlo ahora</a>)</label>
+    <label>Para confirmar, escribí <b>CARGAR</b><input type="text" name="confirmacion" id="rs-conf" autocomplete="off" placeholder="CARGAR"></label>
+    <div class="rs-acciones">
+      <button type="submit" class="danger" id="rs-ok" disabled>Cargar la base de datos</button>
+      <a class="btn" href="/admin/respaldo">Cancelar</a>
+    </div>
+  </div>
+</form>
+<script>
+(function () {
+  const a = document.getElementById("rs-descargado"), c = document.getElementById("rs-conf"), b = document.getElementById("rs-ok");
+  const revisar = () => { b.disabled = !(a.checked && c.value.trim().toUpperCase() === "CARGAR"); };
+  a.addEventListener("change", revisar); c.addEventListener("input", revisar); revisar();
+  document.getElementById("rs-aplicar").addEventListener("submit", () => { b.disabled = true; b.textContent = "Cargando… no cierres esta pantalla"; });
+})();
+</script>
+{% endif %}
+
+<style>
+.rs-card { margin-bottom: 14px; }
+.rs-card h3 { margin: 0 0 8px; }
+.rs-nota { margin: 10px 0 0; font-size: 12.5px; }
+.rs-error { max-width: none; font-weight: 600; }
+.rs-peligro { margin: 0 0 12px; padding: 10px 14px; background: #fff4e5; border-left: 4px solid #e08a00; border-radius: 6px; }
+.rs-form { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.rs-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.rs-tabla { margin: 8px 0 14px; }
+.rs-tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rs-tabla tr.rs-cambia td { background: #fffbeb; }
+.rs-confirmar { display: grid; gap: 12px; max-width: 480px; }
+.rs-confirmar label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.rs-chk { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.rs-acciones { display: flex; gap: 10px; }
+</style>
+{% endblock %}

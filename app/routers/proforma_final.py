@@ -480,6 +480,8 @@ def _numero_ar(txt: str) -> float | None:
 def _destino_seguro(txt: str) -> str:
     """Adonde se vuelve despues de poner la contraseña: solo pantallas de Administracion de este mismo sitio."""
     t = str(txt or "")
+    if t == "/admin/respaldo":  # el modulo de respaldo de la base (Administracion general) usa la misma doble seguridad
+        return t
     return t if t.startswith("/administracion/") and not t.startswith("//") and "\\" not in t and "\n" not in t and "\r" not in t else "/administracion"
 
 

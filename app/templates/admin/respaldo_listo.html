@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base de datos cargada</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f2f6fb; }
+  .ok { max-width: 520px; margin: 24px; padding: 26px 28px; background: #fff; border: 1px solid #d3deea; border-top: 5px solid #1f8f55; border-radius: 14px; box-shadow: 0 6px 24px rgba(16, 42, 77, .1); }
+  .ok h1 { margin: 0 0 10px; font-size: 22px; color: #0f2a4a; }
+  .ok p { line-height: 1.5; color: #20344f; }
+  .ok .btn { display: inline-block; margin-top: 8px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="ok" role="status">
+  <h1>✓ Base de datos cargada</h1>
+  <p>Se cargaron <b>{{ tablas }}</b> tablas con <b>{{ filas }}</b> filas. Todo salió bien.</p>
+  <p>Los usuarios ahora son los del respaldo: <b>entrá de nuevo</b> con tu usuario y clave de siempre. El usuario inicial del sistema nuevo ya no sirve.</p>
+  <a class="btn primary" href="/login">Ir a entrar</a>
+</div>
+</body>
+</html>
