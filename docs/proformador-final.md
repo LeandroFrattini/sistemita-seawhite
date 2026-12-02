@@ -728,5 +728,5 @@ Solapa **«Respaldo de la base»** del menú de administrador (solo administrado
 - **Todo o nada**: se hace en una sola transacción; si algo falla (datos dañados, cantidades que no coinciden con el resumen, error de la base) se deshace todo y la base queda exactamente como estaba («NO SE CARGÓ NADA»).
 - **Seguridad del archivo**: tope de tamaño, solo nombres de tabla válidos (sin rutas), se rechaza un respaldo de una versión más nueva del sistema, el ZIP subido espera 30 minutos en el servidor y se borra al aplicar, y la confirmación no se puede saltear.
 - Después de cargar, **los usuarios pasan a ser los del respaldo**: hay que entrar de nuevo con los usuarios y claves de siempre.
-- Sirve para mudar el sistema a otra cuenta (ver `docs/traspaso-a-la-empresa.md` y `docs/hoja-de-traspaso.pdf`) y como respaldo periódico. El script `scripts/copiar_base.py` usa el mismo formato y la misma lógica (`app/respaldo.py`).
+- Sirve para mudar el sistema a otra cuenta y como respaldo periódico. El script `scripts/copiar_base.py` usa el mismo formato y la misma lógica (`app/respaldo.py`).
 - Código: `app/respaldo.py`, rutas `/admin/respaldo*` en `app/routers/admin.py`, pantallas `admin/respaldo.html` y `admin/respaldo_listo.html`. Test: `t_respaldo_admin`.
