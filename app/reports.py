@@ -43,6 +43,21 @@ MAIL_COLS = [
 ]
 
 
+# Columnas que saca la casilla «Columnas simples» de un muelle.
+_COLS_NO_SIMPLES = {"operation", "quantity", "grade", "shipper", "destination"}
+
+
+def _mail_cols(terminal) -> list[tuple[str, str]]:
+    """Columnas de la tabla de un muelle en el mail, segun sus casillas en
+    Administracion → Terminales (las mismas que mandan en la grilla del line-up)."""
+    ocultas = set(_COLS_NO_SIMPLES) if terminal.simple_columns else set()
+    if terminal.hide_shipper:
+        ocultas.add("shipper")
+    if terminal.hide_destination:
+        ocultas.add("destination")
+    return [(h, attr) for h, attr in MAIL_COLS if attr not in ocultas]
+
+
 def vessel_prefix(vessel_type: str) -> str:
     return "MT" if (vessel_type or "").strip().lower() == "tanker" else "MV"
 
@@ -86,17 +101,18 @@ def _excel_table_html(terminal, term_calls) -> str:
     # despues de cada parrafo y las filas salen altas.
     cell_css = "margin:0;line-height:1.15;mso-line-height-rule:exactly;"
 
+    cols = _mail_cols(terminal)
     head_cells = "".join(
         f'<th style="border:1px solid #7f9f6a;padding:1px 8px;text-align:left;'
         f'background:#c6e0b4;">'
         f'<p style="{cell_css}font-weight:bold;">'
         f"{html.escape(terminal.code if h == '__TERMINAL__' else h)}</p></th>"
-        for h, _ in MAIL_COLS
+        for h, _ in cols
     )
     body_rows = []
     for call in term_calls:
         tds = []
-        for h, attr in MAIL_COLS:
+        for h, attr in cols:
             val = "" if getattr(call, attr, "") is None else str(getattr(call, attr, ""))
             tds.append(
                 f'<td style="border:1px solid #cfcfcf;padding:1px 8px;white-space:nowrap;">'
@@ -113,10 +129,11 @@ def _excel_table_html(terminal, term_calls) -> str:
 
 
 def _excel_table_text(terminal, term_calls) -> str:
-    headers = [terminal.code if h == "__TERMINAL__" else h for h, _ in MAIL_COLS]
+    cols = _mail_cols(terminal)
+    headers = [terminal.code if h == "__TERMINAL__" else h for h, _ in cols]
     rows = [headers]
     for call in term_calls:
-        rows.append([str(getattr(call, attr, "") or "") for _, attr in MAIL_COLS])
+        rows.append([str(getattr(call, attr, "") or "") for _, attr in cols])
     widths = [max(len(r[i]) for r in rows) for i in range(len(headers))]
     return "\n".join("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)) for r in rows)
 
@@ -231,16 +248,18 @@ def _wbl_lineup_block(terminal, term_calls) -> str:
     berth = terminal.berth_label or terminal.code
     names = [c.vessel_name for c in term_calls]
     eta_cols = [_wbl_eta_col(c) for c in term_calls]
-    qty_cols = [f"{c.quantity} {c.grade}".strip() for c in term_calls]
+    con_carga = not terminal.simple_columns
+    qty_cols = [f"{c.quantity} {c.grade}".strip() if con_carga else "" for c in term_calls]
     name_w = max((len(n) for n in names), default=10) + 2
     eta_w = max((len(e) for e in eta_cols), default=8)
     qty_w = max((len(q) for q in qty_cols), default=8)
 
     rows = []
     for c, eta_c, qty_c in zip(term_calls, eta_cols, qty_cols):
+        carga = f"{qty_c.ljust(qty_w)} - " if con_carga else ""
         rows.append(
             f"{c.vessel_name.ljust(name_w)}- {eta_c.ljust(eta_w)} - "
-            f"{qty_c.ljust(qty_w)} - {_wbl_etb_col(c)} {_wbl_etc_col(c)}".rstrip()
+            f"{carga}{_wbl_etb_col(c)} {_wbl_etc_col(c)}".rstrip()
         )
     return f"Line up at {berth} goes:\n\n" + "\n".join(rows)
 
@@ -333,28 +352,42 @@ def _fl_ets(call) -> str:
     return (call.etc or "").strip().upper()
 
 
-def _fl_ops(call) -> str:
-    parts = [call.operation, call.quantity, call.grade, call.shipper]
+def _fl_ops(call, terminal) -> str:
+    parts = [call.operation, call.quantity, call.grade]
+    if not terminal.hide_shipper:
+        parts.append(call.shipper)
     return " – ".join((p or "").strip() or "TBC" for p in parts)
 
 
-def _fl_row(call) -> list[str]:
-    return [call.vessel_name, _fl_eta(call), _fl_ops(call),
-            (call.destination or "TBC"), _fl_etb(call), _fl_ets(call)]
+def _fl_row(call, terminal) -> list[str]:
+    destino = "" if terminal.hide_destination else (call.destination or "TBC")
+    return [call.vessel_name, _fl_eta(call), _fl_ops(call, terminal),
+            destino, _fl_etb(call), _fl_ets(call)]
 
 
 def flammable_table_text(piers: list[tuple]) -> str:
-    """piers = [(terminal, [calls]), ...]  ->  bloque de texto con header comun."""
-    all_rows = [_fl_row(c) for _, calls in piers for c in calls]
-    widths = []
-    for i, head in enumerate(FL_HEADERS):
-        cells = [head] + [r[i] for r in all_rows]
-        widths.append(max(len(x) for x in cells) + 3)
+    """piers = [(terminal, [calls]), ...]  ->  bloque de texto con header comun.
+
+    El encabezado es uno solo para todos los muelles: SHIPPER/RECEIVER y DESTINY
+    salen del encabezado solo si TODOS los muelles del mail los ocultan; si no,
+    el muelle que los oculta los deja en blanco."""
+    headers = list(FL_HEADERS)
+    if piers and all(t.hide_shipper for t, _ in piers):
+        headers[2] = "OPS (OPS – QTTS – PRODUCT)"
+    columnas = list(range(len(headers)))
+    if piers and all(t.hide_destination for t, _ in piers):
+        columnas.remove(3)
+
+    all_rows = [_fl_row(c, t) for t, calls in piers for c in calls]
+    widths = {}
+    for i in columnas:
+        cells = [headers[i]] + [r[i] for r in all_rows]
+        widths[i] = max(len(x) for x in cells) + 3
 
     def fmt(cells: list[str]) -> str:
-        return "".join(c.ljust(widths[i]) for i, c in enumerate(cells)).rstrip()
+        return "".join(cells[i].ljust(widths[i]) for i in columnas).rstrip()
 
-    out = [fmt(FL_HEADERS), ""]
+    out = [fmt(headers), ""]
     for term, calls in piers:
         title = term.code
         if term.status_note:
@@ -362,7 +395,7 @@ def flammable_table_text(piers: list[tuple]) -> str:
         out.append(title)
         out.append("-" * 18)
         for c in calls:
-            out.append(fmt(_fl_row(c)))
+            out.append(fmt(_fl_row(c, term)))
         out.append("")
     return "\n".join(out).rstrip()
 
